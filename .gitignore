@@ -44,3 +44,6 @@ appium.log
 *.tmp
 *.bak
 
+/testng-web.xml
+/testng-mobile.xml
+/testng-all.xml
