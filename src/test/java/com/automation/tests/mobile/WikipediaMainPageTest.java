@@ -71,7 +71,6 @@ public class WikipediaMainPageTest {
                     // Проверяем, что приложение Wikipedia запущено (может быть на экране выбора языков)
                     if (currentPackage != null && currentPackage.contains("wikipedia")) {
                         // Приложение работает, но поиск не открылся - это не критично
-                        System.out.println("Предупреждение: Поиск не открылся, но приложение Wikipedia работает");
                         return;
                     }
                 } catch (Exception ex) {
@@ -89,8 +88,6 @@ public class WikipediaMainPageTest {
             try {
                 String currentPackage = driver.getCurrentPackage();
                 if (currentPackage != null && currentPackage.contains("wikipedia")) {
-                    System.out.println("Предупреждение: Ошибка при открытии поиска: " + e.getMessage() + 
-                                     ", но приложение Wikipedia работает");
                     return;
                 }
             } catch (Exception ex) {

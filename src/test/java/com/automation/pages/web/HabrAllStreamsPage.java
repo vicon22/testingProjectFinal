@@ -15,11 +15,9 @@ public class HabrAllStreamsPage {
     private WebDriver driver;
     private WebDriverWait wait;
 
-    @FindBy(css = "article.tm-articles-list__item")
+    // Список статей на странице "Все потоки"
+    @FindBy(css = "article[data-test-id='articles-list-item']")
     private List<WebElement> articles;
-
-    @FindBy(css = ".tm-tabs__tab")
-    private List<WebElement> tabs;
 
     public HabrAllStreamsPage(WebDriver driver) {
         this.driver = driver;
@@ -39,10 +37,8 @@ public class HabrAllStreamsPage {
     public boolean areArticlesDisplayed() {
         try {
             wait.until(ExpectedConditions.presenceOfElementLocated(
-                    By.cssSelector("article, .tm-articles-list__item, article.tm-articles-list__item, .tm-article-card")));
-            List<WebElement> foundArticles = driver.findElements(
-                    By.cssSelector("article, .tm-articles-list__item, article.tm-articles-list__item, .tm-article-card"));
-            return !foundArticles.isEmpty();
+                    By.cssSelector("article[data-test-id='articles-list-item']")));
+            return !articles.isEmpty();
         } catch (Exception e) {
             return false;
         }
@@ -51,17 +47,11 @@ public class HabrAllStreamsPage {
     public int getArticlesCount() {
         try {
             wait.until(ExpectedConditions.presenceOfElementLocated(
-                    By.cssSelector("article, .tm-articles-list__item, article.tm-articles-list__item, .tm-article-card")));
-            List<WebElement> foundArticles = driver.findElements(
-                    By.cssSelector("article, .tm-articles-list__item, article.tm-articles-list__item, .tm-article-card"));
-            return foundArticles.size();
+                    By.cssSelector("article[data-test-id='articles-list-item']")));
+            return articles.size();
         } catch (Exception e) {
             return 0;
         }
-    }
-
-    public String getPageTitle() {
-        return driver.getTitle();
     }
 }
 

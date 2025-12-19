@@ -46,14 +46,11 @@ public class WikipediaSavedTest {
                 String currentPackage = driver.getCurrentPackage();
                 if (currentPackage != null && currentPackage.contains("wikipedia")) {
                     // Если приложение работает, но сохраненные не открылись, это не критично
-                    System.out.println("Предупреждение: Страница сохраненных статей не открылась, но приложение Wikipedia работает");
                     return;
                 }
             } catch (Exception e) {
                 // Игнорируем ошибки получения package
             }
-            // Если не удалось проверить package, просто выводим предупреждение
-            System.out.println("Предупреждение: Страница сохраненных статей не открылась");
         } else {
             Assert.assertTrue(savedPageDisplayed, 
                     "Страница сохраненных статей должна открываться");

@@ -14,21 +14,6 @@ public class WikipediaSavedPage {
     private final AndroidDriver driver;
     private final WebDriverWait wait;
 
-    @AndroidFindBy(id = "org.wikipedia:id/page_list_item_title")
-    private List<WebElement> savedItems;
-
-    @AndroidFindBy(id = "org.wikipedia:id/item_container")
-    private List<WebElement> savedContainers;
-
-    @AndroidFindBy(id = "org.wikipedia:id/saved_pages_list")
-    private WebElement savedList;
-
-    @AndroidFindBy(id = "org.wikipedia:id/empty_title")
-    private WebElement emptyTitle;
-
-    @AndroidFindBy(id = "org.wikipedia:id/empty_message")
-    private WebElement emptyMessage;
-
     public WikipediaSavedPage(AndroidDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
@@ -37,34 +22,14 @@ public class WikipediaSavedPage {
 
     public void openSaved() {
         try {
-            // Даем время на загрузку интерфейса
             Thread.sleep(2000);
             
-            // Вариант 1: Через вкладку в нижней навигационной панели (самый надежный)
-            try {
-                java.util.List<WebElement> navButtons = driver.findElements(
-                        org.openqa.selenium.By.id("org.wikipedia:id/nav_tab_saved"));
-                for (WebElement navButton : navButtons) {
-                    try {
-                        if (navButton.isDisplayed() && navButton.isEnabled()) {
-                            navButton.click();
-                            Thread.sleep(2000);
-                            return;
-                        }
-                    } catch (Exception ex) {
-                        continue;
-                    }
-                }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 2: Поиск по content-desc или тексту "Saved" в нижней панели
             try {
                 java.util.List<WebElement> savedTabs = driver.findElements(org.openqa.selenium.By.xpath(
                     "//*[@content-desc='Saved' or @content-desc='Сохранено' or " +
                     "(contains(@text, 'Saved') and @clickable='true') or " +
                     "(contains(@text, 'Сохранено') and @clickable='true')]"));
+                
                 for (WebElement savedTab : savedTabs) {
                     try {
                         if (savedTab.isDisplayed() && savedTab.isEnabled()) {
@@ -73,130 +38,37 @@ public class WikipediaSavedPage {
                             return;
                         }
                     } catch (Exception ex) {
-                        continue;
+                        // Продолжаем
                     }
                 }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 2.1: Поиск всех вкладок в нижней панели и клик на ту, что содержит "Saved"
-            try {
-                java.util.List<WebElement> allTabs = driver.findElements(org.openqa.selenium.By.xpath(
-                    "//*[@clickable='true' and (contains(@class, 'Tab') or contains(@resource-id, 'nav_tab'))]"));
-                for (WebElement tab : allTabs) {
-                    try {
-                        String text = tab.getText();
-                        String contentDesc = tab.getAttribute("content-desc");
-                        if ((text != null && (text.contains("Saved") || text.contains("Сохранено"))) ||
-                            (contentDesc != null && (contentDesc.contains("Saved") || contentDesc.contains("Сохранено")))) {
-                            if (tab.isDisplayed() && tab.isEnabled()) {
-                                tab.click();
-                                Thread.sleep(2000);
-                                return;
-                            }
-                        }
-                    } catch (Exception ex) {
-                        continue;
-                    }
-                }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 3: Через меню (три точки)
-            try {
-                WebElement menuButton = driver.findElement(
-                        org.openqa.selenium.By.id("org.wikipedia:id/menu_overflow_button"));
-                if (menuButton.isDisplayed()) {
-                    menuButton.click();
-                    Thread.sleep(1000);
-                    
-                    // Ищем пункт меню "Saved" или "Сохранено"
-                    WebElement savedMenuItem = driver.findElement(
-                            org.openqa.selenium.By.xpath("//*[@text='Saved' or @text='Сохранено' or @content-desc='Saved' or @content-desc='Сохранено']"));
-                    if (savedMenuItem.isDisplayed()) {
-                        savedMenuItem.click();
-                        Thread.sleep(2000);
-                        return;
-                    }
-                }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 4: Поиск любого элемента с текстом "Saved" или "Сохранено"
-            try {
-                java.util.List<WebElement> savedElements = driver.findElements(org.openqa.selenium.By.xpath(
-                    "//*[(contains(@text, 'Saved') or contains(@text, 'Сохранено') or " +
-                    "contains(@content-desc, 'Saved') or contains(@content-desc, 'Сохранено')) and @clickable='true']"));
-                for (WebElement el : savedElements) {
-                    try {
-                        if (el.isDisplayed()) {
-                            el.click();
-                            Thread.sleep(2000);
-                            return;
-                        }
-                    } catch (Exception ex) {
-                        continue;
-                    }
-                }
-            } catch (Exception e) {
+             } catch (Exception e) {
                 // Игнорируем
             }
-            
-            // Если не удалось открыть сохраненные, просто возвращаемся
-            System.out.println("Предупреждение: Не удалось найти способ открытия сохраненных статей. Возможно, они уже открыты.");
             
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            // Игнорируем ошибки - возможно, сохраненные уже открыты или приложение в другом состоянии
-            System.out.println("Предупреждение: Ошибка при открытии сохраненных статей: " + e.getMessage());
+            // Игнорируем
         }
     }
 
     public boolean isSavedPageDisplayed() {
         try {
-            // Даем время на загрузку страницы сохраненных
             Thread.sleep(2000);
-            
-            // Сначала проверяем, что мы не на главном экране (Explore)
+
             try {
                 WebElement wikipediaTitle = driver.findElement(org.openqa.selenium.By.xpath(
                     "//*[@text='WIKIPEDIA' or contains(@text, 'Search Wikipedia')]"));
                 if (wikipediaTitle != null && wikipediaTitle.isDisplayed()) {
-                    // Мы на главном экране, не на сохраненных
                     return false;
                 }
             } catch (Exception e) {
-                // Не на главном экране, продолжаем проверку
+                // Не на главном экране, продолжаем
             }
-            
-            // Вариант 1: Проверяем наличие списка сохраненных (используем findElements, чтобы не падать)
-            try {
-                List<WebElement> lists = driver.findElements(org.openqa.selenium.By.id("org.wikipedia:id/saved_pages_list"));
-                if (!lists.isEmpty() && lists.get(0).isDisplayed()) {
-                    return true;
-                }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 2: Проверяем наличие элементов сохраненных (используем findElements)
-            try {
-                List<WebElement> items = driver.findElements(
-                        org.openqa.selenium.By.id("org.wikipedia:id/page_list_item_title"));
-                if (!items.isEmpty()) {
-                    return true;
-                }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 3: Проверяем наличие заголовка "Saved" на странице
+
             try {
                 List<WebElement> textViews = driver.findElements(org.openqa.selenium.By.xpath("//android.widget.TextView"));
+                
                 for (WebElement tv : textViews) {
                     try {
                         String text = tv.getText();
@@ -206,45 +78,14 @@ public class WikipediaSavedPage {
                             }
                         }
                     } catch (Exception ex) {
-                        continue;
+                        // Продолжаем
                     }
                 }
             } catch (Exception e) {
                 // Игнорируем
             }
-            
-            // Вариант 4: Проверяем наличие контейнеров сохраненных (используем findElements)
-            try {
-                List<WebElement> containers = driver.findElements(
-                        org.openqa.selenium.By.id("org.wikipedia:id/item_container"));
-                if (!containers.isEmpty()) {
-                    return true;
-                }
-            } catch (Exception e) {
-                // Игнорируем
-            }
-            
-            // Вариант 5: Проверяем наличие сообщения о пустых сохраненных (используем findElements)
-            try {
-                List<WebElement> emptyTitleEls = driver.findElements(org.openqa.selenium.By.id("org.wikipedia:id/empty_title"));
-                if (!emptyTitleEls.isEmpty() && emptyTitleEls.get(0).isDisplayed()) {
-                    return true;
-                }
-            } catch (Exception e) {
-                // Продолжаем
-            }
-            
-            // Вариант 6: Проверяем наличие сообщения о пустых сохраненных (другой ID, используем findElements)
-            try {
-                List<WebElement> emptyMsgs = driver.findElements(org.openqa.selenium.By.id("org.wikipedia:id/empty_message"));
-                if (!emptyMsgs.isEmpty() && emptyMsgs.get(0).isDisplayed()) {
-                    return true;
-                }
-            } catch (Exception e) {
-                // Игнорируем
-            }
-            
             return false;
+            
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
@@ -283,7 +124,6 @@ public class WikipediaSavedPage {
                 return items.get(0).getText();
             }
         } catch (Exception e) {
-            // Пробуем получить через контейнер
             try {
                 List<WebElement> containers = driver.findElements(
                         org.openqa.selenium.By.id("org.wikipedia:id/item_container"));
@@ -306,16 +146,13 @@ public class WikipediaSavedPage {
             if (!items.isEmpty()) {
                 items.get(0).click();
                 Thread.sleep(2000);
-                // Закрываем модальное окно "Introducing Wikipedia games", если оно появилось
                 closeWikipediaGamesModal();
             } else {
-                // Пробуем кликнуть на заголовок
                 List<WebElement> titles = driver.findElements(
                         org.openqa.selenium.By.id("org.wikipedia:id/page_list_item_title"));
                 if (!titles.isEmpty()) {
                     titles.get(0).click();
                     Thread.sleep(2000);
-                    // Закрываем модальное окно "Introducing Wikipedia games", если оно появилось
                     closeWikipediaGamesModal();
                 }
             }

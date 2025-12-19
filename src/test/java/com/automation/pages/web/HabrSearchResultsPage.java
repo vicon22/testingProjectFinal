@@ -16,17 +16,13 @@ public class HabrSearchResultsPage {
     private final WebDriver driver;
     private final WebDriverWait wait;
 
-    @FindBy(css = ".tm-search-results")
-    private WebElement searchResults;
+    // Список статей в результатах поиска
+    @FindBy(css = "article[data-test-id='articles-list-item']")
+    private List<WebElement> articles;
 
-    @FindBy(css = ".tm-article-snippet__title-link")
+    // Заголовки статей в результатах
+    @FindBy(css = "a[data-test-id='article-snippet-title-link']")
     private List<WebElement> resultTitles;
-
-    @FindBy(css = ".tm-search-results__empty")
-    private WebElement emptyResultsMessage;
-
-    @FindBy(css = "input[name='q']")
-    private WebElement searchInput;
 
     public HabrSearchResultsPage(WebDriver driver) {
         this.driver = driver;
@@ -36,128 +32,101 @@ public class HabrSearchResultsPage {
 
     public boolean isSearchResultsDisplayed() {
         try {
-            wait.until(ExpectedConditions.or(
-                    ExpectedConditions.presenceOfElementLocated(By.cssSelector(".tm-search-results, .search-results, article, .tm-article-snippet")),
-                    ExpectedConditions.presenceOfElementLocated(By.cssSelector(".tm-search-results__empty, .search-empty"))
-            ));
-            // Проверяем наличие результатов или сообщения об их отсутствии
-            List<WebElement> results = driver.findElements(By.cssSelector(".tm-article-snippet__title-link, .tm-article-snippet, article a, .search-result"));
-            List<WebElement> emptyMsg = driver.findElements(By.cssSelector(".tm-search-results__empty, .search-empty"));
-            return !results.isEmpty() || (!emptyMsg.isEmpty() && emptyMsg.get(0).isDisplayed());
-        } catch (Exception e) {
-            // Если не нашли стандартные элементы, проверяем наличие любых результатов
+            // Ждем загрузки страницы результатов поиска
+            // Проверяем наличие либо статей, либо сообщения об отсутствии результатов
+            boolean hasArticles = false;
+            boolean hasNoResultsMessage = false;
+            
             try {
-                List<WebElement> anyResults = driver.findElements(By.cssSelector("article, .search-result, .tm-article"));
-                return !anyResults.isEmpty();
-            } catch (Exception ex) {
-                return false;
+                wait.until(ExpectedConditions.presenceOfElementLocated(
+                        By.cssSelector("article[data-test-id='articles-list-item']")));
+                hasArticles = true;
+            } catch (Exception e) {
+                // Статьи не найдены, проверяем сообщение об отсутствии результатов
+                try {
+                    // Проверяем различные варианты сообщения об отсутствии результатов
+                    List<WebElement> noResultsElements = driver.findElements(
+                            By.xpath("//*[contains(translate(text(), 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя'), 'ничего не найдено') or contains(text(), 'Nothing found')]"));
+                    if (!noResultsElements.isEmpty()) {
+                        hasNoResultsMessage = true;
+                    }
+                } catch (Exception ex) {
+                    // Ни статей, ни сообщения не найдено - возможно страница еще загружается
+                }
             }
+            
+            // Обновляем список элементов после ожидания
+            PageFactory.initElements(driver, this);
+            
+            // Возвращаем true, если страница загрузилась (есть либо статьи, либо сообщение)
+            return hasArticles || hasNoResultsMessage || !articles.isEmpty();
+        } catch (Exception e) {
+            System.out.println("Ошибка при проверке результатов поиска: " + e.getMessage());
+            return false;
         }
     }
 
     public int getResultsCount() {
         try {
-            wait.until(ExpectedConditions.presenceOfElementLocated(
-                    By.cssSelector(".tm-article-snippet__title-link, .tm-article-snippet, article, .search-result, .tm-search-results__empty")));
-            List<WebElement> results = driver.findElements(
-                    By.cssSelector(".tm-article-snippet__title-link, .tm-article-snippet, article a, .search-result"));
-            return results.size();
+            // Ждем загрузки страницы результатов
+            try {
+                wait.until(ExpectedConditions.presenceOfElementLocated(
+                        By.cssSelector("article[data-test-id='articles-list-item']")));
+            } catch (Exception e) {
+                // Если статей нет, проверяем сообщение об отсутствии результатов
+                try {
+                    List<WebElement> noResultsElements = driver.findElements(
+                            By.xpath("//*[contains(translate(text(), 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя'), 'ничего не найдено') or contains(text(), 'Nothing found')]"));
+                    if (noResultsElements.isEmpty()) {
+                        // Даем дополнительное время на загрузку
+                        Thread.sleep(2000);
+                    }
+                } catch (Exception ex) {
+                    // Ни статей, ни сообщения не найдено - страница все равно загрузилась
+                }
+            }
+            
+            // Обновляем список элементов после ожидания
+            PageFactory.initElements(driver, this);
+            
+            return articles.size();
         } catch (Exception e) {
+            // Если произошла ошибка, возвращаем 0
+            System.out.println("Ошибка при подсчете результатов: " + e.getMessage());
             return 0;
         }
     }
 
-    public boolean isQueryInResults(String query) {
-        if (resultTitles.isEmpty()) {
-            return false;
-        }
-        return resultTitles.stream()
-                .anyMatch(title -> title.getText().toLowerCase().contains(query.toLowerCase()));
-    }
-
     public String getSearchQuery() {
+        // Извлекаем запрос из URL с правильным декодированием
         try {
-            WebElement input = wait.until(ExpectedConditions.presenceOfElementLocated(
-                    By.cssSelector("input[name='q'], input[type='search'], input[placeholder*='поиск']")));
-            return input.getAttribute("value");
-        } catch (Exception e) {
-            // Если не нашли поле, пытаемся извлечь из URL
             String url = driver.getCurrentUrl();
             if (url.contains("q=")) {
-                return url.substring(url.indexOf("q=") + 2).split("&")[0];
+                String queryParam = url.substring(url.indexOf("q=") + 2);
+                if (queryParam.contains("&")) {
+                    queryParam = queryParam.split("&")[0];
+                }
+                return java.net.URLDecoder.decode(queryParam, java.nio.charset.StandardCharsets.UTF_8);
             }
-            return "";
+        } catch (Exception e) {
+            System.out.println("Ошибка при извлечении поискового запроса: " + e.getMessage());
         }
+        return "";
     }
 
     public void clickFirstResult() {
-        // Сначала закрываем cookie banner, если он есть
-        closeCookieBanner();
-        
         try {
-            List<WebElement> results = driver.findElements(
-                    By.cssSelector(".tm-article-snippet__title-link, .tm-article-snippet a, article a, .search-result a"));
-            if (!results.isEmpty()) {
-                wait.until(ExpectedConditions.elementToBeClickable(results.get(0)));
-                try {
-                    results.get(0).click();
-                } catch (Exception e) {
-                    // Если обычный клик не работает, используем JavaScript клик
-                    ((JavascriptExecutor) driver).executeScript("arguments[0].click();", results.get(0));
-                }
+            wait.until(ExpectedConditions.presenceOfElementLocated(
+                    By.cssSelector("a[data-test-id='article-snippet-title-link']")));
+            if (!resultTitles.isEmpty()) {
+                wait.until(ExpectedConditions.elementToBeClickable(resultTitles.get(0)));
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", resultTitles.get(0));
             }
         } catch (Exception e) {
-            // Если не нашли ссылки, пробуем кликнуть на первый элемент результата
-            List<WebElement> articles = driver.findElements(By.cssSelector("article, .tm-article-snippet, .search-result"));
+            // Если не удалось найти ссылку, кликаем на первую статью
             if (!articles.isEmpty()) {
-                try {
-                    wait.until(ExpectedConditions.elementToBeClickable(articles.get(0)));
-                    articles.get(0).click();
-                } catch (Exception ex) {
-                    // Если обычный клик не работает, используем JavaScript клик
-                    ((JavascriptExecutor) driver).executeScript("arguments[0].click();", articles.get(0));
-                }
+                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", articles.get(0));
             }
-        }
-    }
-    
-    private void closeCookieBanner() {
-        try {
-            // Ищем кнопку закрытия cookie banner
-            List<WebElement> cookieButtons = driver.findElements(
-                    By.cssSelector(".fc-footer-buttons-container button, .fc-button, .cookie-banner button, [aria-label*='Принять'], [aria-label*='Согласен'], [aria-label*='Accept'], [aria-label*='Manage options']"));
-            if (!cookieButtons.isEmpty()) {
-                // Ищем кнопку "Принять" или похожую
-                for (WebElement button : cookieButtons) {
-                    try {
-                        if (button.isDisplayed()) {
-                            String text = button.getText().toLowerCase();
-                            String ariaLabel = button.getAttribute("aria-label");
-                            if ((text.contains("принять") || text.contains("согласен") || text.contains("ok") || text.contains("accept")) ||
-                                (ariaLabel != null && (ariaLabel.toLowerCase().contains("accept") || ariaLabel.toLowerCase().contains("принять")))) {
-                                button.click();
-                                Thread.sleep(500); // Даем время на закрытие
-                                break;
-                            }
-                        }
-                    } catch (Exception e) {
-                    }
-                }
-            }
-            // Альтернативный способ - скрыть через JavaScript
-            ((JavascriptExecutor) driver).executeScript(
-                    "var elements = document.querySelectorAll('.fc-footer-buttons-container, .cookie-banner, [id*=\"cookie\"], .fc-button'); " +
-                    "elements.forEach(function(el) { if (el.style) el.style.display = 'none'; });");
-        } catch (Exception e) {
-        }
-    }
-
-    public boolean isEmptyResultsMessageDisplayed() {
-        try {
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".tm-search-results__empty")));
-            return emptyResultsMessage.isDisplayed();
-        } catch (Exception e) {
-            return false;
         }
     }
 }

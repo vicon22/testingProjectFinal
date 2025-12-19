@@ -32,6 +32,7 @@ public class HabrSearchTest {
     @Test(priority = 1, description = "Проверка функционала поиска на habr.com")
     public void testSearchFunctionality() {
         mainPage.open();
+        
         mainPage.search("Java");
         
         HabrSearchResultsPage searchResultsPage = new HabrSearchResultsPage(driver);
@@ -41,12 +42,14 @@ public class HabrSearchTest {
         
         String searchQuery = searchResultsPage.getSearchQuery();
         Assert.assertNotNull(searchQuery, "Поисковый запрос должен быть отображен");
+        Assert.assertFalse(searchQuery.isEmpty(), "Поисковый запрос не должен быть пустым");
     }
 
     @Test(priority = 2, dataProvider = "searchQueries", 
           description = "Параметризованный тест поиска с различными запросами")
     public void testSearchWithDifferentQueries(String query) {
         mainPage.open();
+
         mainPage.search(query);
         
         HabrSearchResultsPage searchResultsPage = new HabrSearchResultsPage(driver);
@@ -63,6 +66,7 @@ public class HabrSearchTest {
     @Test(priority = 3, description = "Проверка открытия статьи из результатов поиска")
     public void testOpenArticleFromSearchResults() {
         mainPage.open();
+        
         mainPage.search("Java");
         
         HabrSearchResultsPage searchResultsPage = new HabrSearchResultsPage(driver);
@@ -70,10 +74,19 @@ public class HabrSearchTest {
         if (searchResultsPage.getResultsCount() > 0) {
             searchResultsPage.clickFirstResult();
             
+            // Ждем загрузки новой страницы
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            
             // Проверяем, что мы перешли на страницу статьи
             String currentUrl = driver.getCurrentUrl();
             Assert.assertTrue(currentUrl.contains("habr.com"), 
                     "URL должен содержать 'habr.com' после перехода на статью");
+        } else {
+            System.out.println("Нет результатов поиска для открытия статьи");
         }
     }
 

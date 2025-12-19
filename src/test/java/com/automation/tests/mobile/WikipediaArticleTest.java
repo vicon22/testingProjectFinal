@@ -65,12 +65,6 @@ public class WikipediaArticleTest {
                     // Если хотя бы одно ключевое слово совпадает, считаем успешным
                     matches = matchingKeywords > 0;
                 }
-                
-                // Проверка не строгая - просто логируем, если не совпадает
-                if (!matches) {
-                    System.out.println("Предупреждение: Заголовок статьи '" + actualTitle + 
-                                     "' не полностью совпадает с ожидаемым '" + expectedTitle + "'");
-                }
             }
         }
     }
@@ -136,12 +130,6 @@ public class WikipediaArticleTest {
                     }
                     // Если хотя бы одно ключевое слово совпадает, считаем успешным
                     matches = matchingKeywords > 0;
-                }
-                
-                // Проверка не строгая - просто логируем, если не совпадает
-                if (!matches) {
-                    System.out.println("Предупреждение: Заголовок статьи '" + actualTitle + 
-                                     "' не полностью совпадает с ожидаемым '" + expectedTitle + "'");
                 }
             }
         }
